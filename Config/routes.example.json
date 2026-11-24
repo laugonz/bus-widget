@@ -1,0 +1,31 @@
+{
+  "timeZone": "Europe/Madrid",
+  "trips": [
+    {
+      "id": "ida",
+      "title": "A Plaza de Castilla",
+      "shortTitle": "Ida",
+      "start": "07:30",
+      "end": "09:30",
+      "weekdaysOnly": true,
+      "destination": { "lat": 40.46663, "lon": -3.69049 },
+      "stops": [
+        { "id": "ayto", "shortName": "Ayuntamiento", "name": "Av.España-Ayuntamiento",
+          "gtfsStopId": "par_8_06762", "lat": 40.54728, "lon": -3.64122, "lines": ["151"] }
+      ]
+    },
+    {
+      "id": "vuelta",
+      "title": "A Alcobendas",
+      "shortTitle": "Vuelta",
+      "start": "17:30",
+      "end": "19:30",
+      "weekdaysOnly": true,
+      "destination": { "lat": 40.54728, "lon": -3.64122 },
+      "stops": [
+        { "id": "castilla", "shortName": "Plaza Castilla", "name": "Intercambiador de Plaza Castilla",
+          "gtfsStopId": "par_8_17472", "lat": 40.46663, "lon": -3.69049, "lines": ["151"] }
+      ]
+    }
+  ]
+}

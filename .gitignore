@@ -1,0 +1,10 @@
+# Secretos y datos personales (cada uno pone los suyos)
+.env
+Secrets.xcconfig
+Config/routes.json
+Shared/schedule.json
+
+# Generado: el proyecto se crea con `xcodegen`
+*.xcodeproj/
+build/
+tmp/
