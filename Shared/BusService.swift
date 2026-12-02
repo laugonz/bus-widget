@@ -11,6 +11,14 @@ struct Departure: Hashable, Identifiable {
     var id: String { "\(line)-\(Int(time.timeIntervalSince1970))" }
 
     /// Positivo = retraso, negativo = adelanto. Redondeado como Maps.
+    /// Tiempo real que no cuadra con el horario: sin hora programada cerca, o con un adelanto
+    /// de más de 3 min. Suele ser un bus fuera de servicio o un dato raro de Google.
+    var isDoubtful: Bool {
+        guard isLive, ScheduleStore.shared.hasSchedule(line: line, stopId: stopId) else { return false }
+        guard let delay = delayMinutes else { return true }
+        return delay < -3
+    }
+
     var delayMinutes: Int? {
         guard isLive, let scheduled else { return nil }
         return Int((time.timeIntervalSince(scheduled) / 60).rounded())

@@ -133,6 +133,7 @@ struct ContentView: View {
                 legendItem("A su hora", BusPalette.onTime)
                 legendItem("Con retraso", BusPalette.late)
                 legendItem("Adelantado", BusPalette.early)
+                legendItem("Dudoso", .secondary)
             }
             Text("Toca un bus con › para verlo en el mapa (posición aproximada). Los retrasos se calculan con el horario oficial (GTFS).")
         }
@@ -168,7 +169,8 @@ struct ContentView: View {
     /// El primer bus que sale de cualquiera de las paradas del trayecto.
     private func nextDeparture(at now: Date) -> (departure: Departure, stopName: String)? {
         stops
-            .compactMap { s in s.upcoming(at: now).first.map { ($0, s.stop.shortName) } }
+            // Nunca proponemos como "próximo" un bus dudoso: mejor el siguiente fiable.
+            .compactMap { s in s.upcoming(at: now).first { !$0.isDoubtful }.map { ($0, s.stop.shortName) } }
             .min { $0.0.time < $1.0.time }
     }
 

@@ -11,6 +11,7 @@ enum BusPalette {
 
     static func color(for departure: Departure) -> Color {
         guard departure.isLive else { return .primary }
+        if departure.isDoubtful { return .secondary }
         guard let delay = departure.delayMinutes else { return onTime }
         if delay > 0 { return late }
         if delay < 0 { return early }
@@ -40,7 +41,7 @@ struct StatusText: View {
         let color = BusPalette.color(for: departure)
         HStack(spacing: 3) {
             Text(label).foregroundStyle(departure.isLive ? color : .secondary)
-            if let scheduled = departure.scheduled, (departure.delayMinutes ?? 0) != 0 {
+            if !departure.isDoubtful, let scheduled = departure.scheduled, (departure.delayMinutes ?? 0) != 0 {
                 Text(scheduled.formatted(date: .omitted, time: .shortened))
                     .strikethrough()
                     .foregroundStyle(.secondary)
@@ -55,6 +56,7 @@ struct StatusText: View {
 
     private var label: String {
         guard departure.isLive else { return "Programado" }
+        if departure.isDoubtful { return "Sin confirmar · no cuadra con el horario" }
         guard let delay = departure.delayMinutes else { return "Tiempo real" }
         switch delay {
         case 0: return "A su hora"
@@ -144,7 +146,9 @@ struct CompactDepartureRow: View {
     @ViewBuilder private var deviation: some View {
         let font = Font.system(size: size * 0.7, weight: .medium).monospacedDigit()
         let real = departure.time.formatted(date: .omitted, time: .shortened)
-        if !departure.isLive {
+        if departure.isDoubtful {
+            Text("\(real) ?").font(font).foregroundStyle(.tertiary)
+        } else if !departure.isLive {
             Text(real).font(font).foregroundStyle(.tertiary)
         } else if let delay = departure.delayMinutes, let scheduled = departure.scheduled, delay != 0 {
             HStack(spacing: 2) {

@@ -67,12 +67,20 @@ final class ScheduleStore {
     /// Empareja cada bus en tiempo real con una hora programada distinta, manteniendo el orden
     /// (un bus no adelanta a otro de su línea) y minimizando la desviación total.
     /// Acepta de 12 min de adelanto a 30 min de retraso; quedarse sin pareja penaliza como 30 min.
+    /// ¿Tenemos horario oficial para esta línea y parada? (si no, no podemos juzgar si un bus es raro)
+    func hasSchedule(line: String, stopId: String) -> Bool {
+        file?.departures.contains { $0.line == line && $0.stop == stopId } ?? false
+    }
+
+    /// Adelanto máximo que aceptamos como real al emparejar (5 min).
+    static let maxEarly: TimeInterval = 5 * 60
+
     func match(estimated: [Date], line: String, stopId: String) -> [Date?] {
         guard let first = estimated.first else { return [] }
         let candidates = scheduledTimes(line: line, stopId: stopId, on: first)
         func valid(_ e: Date, _ s: Date) -> Bool {
             let d = e.timeIntervalSince(s)
-            return d >= -12 * 60 && d <= 30 * 60
+            return d >= -Self.maxEarly && d <= 30 * 60
         }
         let unmatchedCost: Double = 30 * 60
         var memo: [String: (Double, [Date?])] = [:]
@@ -85,7 +93,10 @@ final class ScheduleStore {
             if j < candidates.count {
                 for k in j..<candidates.count where valid(estimated[i], candidates[k]) {
                     let rest = best(i + 1, k + 1)
-                    let cost = abs(estimated[i].timeIntervalSince(candidates[k])) + rest.0
+                    // Un bus casi nunca va adelantado (y menos saliendo de cabecera): penalizamos
+                    // el adelanto para preferir "el anterior con retraso".
+                    let d = estimated[i].timeIntervalSince(candidates[k])
+                    let cost = (d < 0 ? -d * 3 : d) + rest.0
                     if cost < result.0 { result = (cost, [candidates[k]] + rest.1) }
                 }
             }
