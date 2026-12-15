@@ -108,8 +108,13 @@ struct BusService {
         let lines = stop.lines.map { line in
             var deps = (byLine[line] ?? []).sorted { $0.time < $1.time }
             let live = deps.indices.filter { deps[$0].isLive }
-            let matched = ScheduleStore.shared.match(estimated: live.map { deps[$0].time }, line: line, stopId: stop.id)
+            let served = ServedStore.shared.served(line: line, stopId: stop.id, now: now)
+            let matched = ScheduleStore.shared.match(estimated: live.map { deps[$0].time }, line: line,
+                                                     stopId: stop.id, excluding: served)
             for (idx, sched) in zip(live, matched) { deps[idx].scheduled = sched }
+            ServedStore.shared.record(line: line, stopId: stop.id,
+                                      pairs: zip(live, matched).compactMap { idx, s in s.map { (deps[idx].time, $0) } },
+                                      now: now)
             return LineDepartures(line: line, departures: deps)
         }
         return StopDepartures(stop: stop, lines: lines)

@@ -75,9 +75,10 @@ final class ScheduleStore {
     /// Adelanto máximo que aceptamos como real al emparejar (5 min).
     static let maxEarly: TimeInterval = 5 * 60
 
-    func match(estimated: [Date], line: String, stopId: String) -> [Date?] {
+    /// `excluding`: salidas que ya han pasado hoy (ver ServedStore); no se emparejan.
+    func match(estimated: [Date], line: String, stopId: String, excluding: Set<Date> = []) -> [Date?] {
         guard let first = estimated.first else { return [] }
-        let candidates = scheduledTimes(line: line, stopId: stopId, on: first)
+        let candidates = scheduledTimes(line: line, stopId: stopId, on: first).filter { !excluding.contains($0) }
         func valid(_ e: Date, _ s: Date) -> Bool {
             let d = e.timeIntervalSince(s)
             return d >= -Self.maxEarly && d <= 30 * 60
