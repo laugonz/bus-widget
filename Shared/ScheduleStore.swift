@@ -68,6 +68,12 @@ final class ScheduleStore {
     /// (un bus no adelanta a otro de su línea) y minimizando la desviación total.
     /// Acepta de 12 min de adelanto a 30 min de retraso; quedarse sin pareja penaliza como 30 min.
     /// ¿Tenemos horario oficial para esta línea y parada? (si no, no podemos juzgar si un bus es raro)
+    /// Segundos que tarda el bus (según horario) desde su cabecera hasta esta parada.
+    /// 0 si la parada es la propia cabecera (p. ej. Moncloa en la vuelta).
+    func headOffset(line: String, stopId: String) -> TimeInterval {
+        TimeInterval(file?.routes?["\(line)|\(stopId)"]?.stops.first?.offset ?? 0)
+    }
+
     func hasSchedule(line: String, stopId: String) -> Bool {
         file?.departures.contains { $0.line == line && $0.stop == stopId } ?? false
     }

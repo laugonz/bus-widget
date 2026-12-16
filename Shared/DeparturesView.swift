@@ -10,7 +10,7 @@ enum BusPalette {
     static let secondary = Color.secondary
 
     static func color(for departure: Departure) -> Color {
-        guard departure.isLive else { return .primary }
+        guard departure.isLive, !departure.atHead else { return .primary }
         if departure.isDoubtful { return .secondary }
         guard let delay = departure.delayMinutes else { return onTime }
         if delay > 0 { return late }
@@ -56,6 +56,7 @@ struct StatusText: View {
 
     private var label: String {
         guard departure.isLive else { return "Programado" }
+        if departure.atHead { return "Aún en cabecera · según horario" }
         if departure.isDoubtful { return "Sin confirmar · no cuadra con el horario" }
         guard let delay = departure.delayMinutes else { return "Tiempo real" }
         switch delay {
@@ -113,7 +114,7 @@ struct DepartureRow: View {
     }
 
     private var positionText: String? {
-        guard departure.isLive, let pos = departure.position(at: now) else { return nil }
+        guard departure.isLive, !departure.atHead, let pos = departure.position(at: now) else { return nil }
         switch pos {
         case .arriving: return "Llegando"
         case .notStarted: return "Aún en cabecera"

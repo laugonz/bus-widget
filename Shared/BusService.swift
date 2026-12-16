@@ -2,7 +2,10 @@ import Foundation
 
 struct Departure: Hashable, Identifiable {
     let line: String
-    let time: Date
+    var time: Date
+    /// El bus aún no ha tenido que salir de cabecera: `time` es la hora del horario,
+    /// porque antes de salir la estimación de Google no es fiable (suele arrastrar retrasos).
+    var atHead = false
     /// Google da segundos sueltos cuando la hora viene de tiempo real; el horario va en minuto redondo.
     let isLive: Bool
     /// Hora del horario oficial con la que casa este bus (si la encontramos).
@@ -115,6 +118,15 @@ struct BusService {
             ServedStore.shared.record(line: line, stopId: stop.id,
                                       pairs: zip(live, matched).compactMap { idx, s in s.map { (deps[idx].time, $0) } },
                                       now: now)
+            // Si según el horario aún no ha salido de cabecera, nos quedamos con la hora programada.
+            let headOffset = ScheduleStore.shared.headOffset(line: line, stopId: stop.id)
+            for idx in live {
+                guard let scheduled = deps[idx].scheduled,
+                      now < scheduled.addingTimeInterval(-headOffset) else { continue }
+                deps[idx].time = scheduled
+                deps[idx].atHead = true
+            }
+            deps.sort { $0.time < $1.time }
             return LineDepartures(line: line, departures: deps)
         }
         return StopDepartures(stop: stop, lines: lines)
