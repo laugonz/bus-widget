@@ -58,6 +58,7 @@ struct StatusText: View {
         guard departure.isLive else { return "Programado" }
         if departure.atHead { return "Aún en cabecera · según horario" }
         if departure.isDoubtful {
+            if departure.stalled { return "Sin confirmar · no se acerca" }
             if let delay = departure.delayMinutes, delay > 0, let scheduled = departure.scheduled {
                 return "Sin confirmar · \(delay) min tarde (\(scheduled.formatted(date: .omitted, time: .shortened)))"
             }

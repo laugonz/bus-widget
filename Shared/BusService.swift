@@ -10,6 +10,8 @@ struct Departure: Hashable, Identifiable {
     let isLive: Bool
     /// Hora del horario oficial con la que casa este bus (si la encontramos).
     var scheduled: Date? = nil
+    /// Su hora estimada se va corriendo con el reloj de una consulta a otra: no se acerca.
+    var stalled = false
     var stopId: String = ""
     var id: String { "\(line)-\(Int(time.timeIntervalSince1970))" }
 
@@ -18,7 +20,9 @@ struct Departure: Hashable, Identifiable {
     /// de más de 3 min o con un retraso de más de 12. Suele ser un bus fuera de servicio o un
     /// "bus fantasma" (una expedición que no sale y cuya estimación Google va arrastrando).
     var isDoubtful: Bool {
-        guard isLive, ScheduleStore.shared.hasSchedule(line: line, stopId: stopId) else { return false }
+        guard isLive, !atHead else { return false }
+        if stalled { return true }
+        guard ScheduleStore.shared.hasSchedule(line: line, stopId: stopId) else { return false }
         guard let delay = delayMinutes else { return true }
         return delay < -3 || delay > Self.maxTrustedDelay
     }
@@ -122,8 +126,12 @@ struct BusService {
             ServedStore.shared.record(line: line, stopId: stop.id,
                                       pairs: zip(live, matched).compactMap { idx, s in s.map { (deps[idx].time, $0) } },
                                       now: now)
-            // Si según el horario aún no ha salido de cabecera, nos quedamos con la hora programada.
             let headOffset = ScheduleStore.shared.headOffset(line: line, stopId: stop.id)
+            // Buses cuya hora se corre con el reloj de una consulta a otra (posibles fantasmas).
+            let stalled = TrackStore.shared.check(line: line, stopId: stop.id, estimated: live.map { deps[$0].time },
+                                                  headOffset: headOffset, now: now)
+            for (idx, flag) in zip(live, stalled) { deps[idx].stalled = flag }
+            // Si según el horario aún no ha salido de cabecera, nos quedamos con la hora programada.
             for idx in live {
                 guard let scheduled = deps[idx].scheduled,
                       now < scheduled.addingTimeInterval(-headOffset) else { continue }
