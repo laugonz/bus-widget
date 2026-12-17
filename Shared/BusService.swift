@@ -14,13 +14,17 @@ struct Departure: Hashable, Identifiable {
     var id: String { "\(line)-\(Int(time.timeIntervalSince1970))" }
 
     /// Positivo = retraso, negativo = adelanto. Redondeado como Maps.
-    /// Tiempo real que no cuadra con el horario: sin hora programada cerca, o con un adelanto
-    /// de más de 3 min. Suele ser un bus fuera de servicio o un dato raro de Google.
+    /// Tiempo real que no cuadra con el horario: sin hora programada cerca, con un adelanto
+    /// de más de 3 min o con un retraso de más de 12. Suele ser un bus fuera de servicio o un
+    /// "bus fantasma" (una expedición que no sale y cuya estimación Google va arrastrando).
     var isDoubtful: Bool {
         guard isLive, ScheduleStore.shared.hasSchedule(line: line, stopId: stopId) else { return false }
         guard let delay = delayMinutes else { return true }
-        return delay < -3
+        return delay < -3 || delay > Self.maxTrustedDelay
     }
+
+    /// Retrasos de 10 min son normales en hora punta; a partir de aquí ya no nos fiamos.
+    static let maxTrustedDelay = 12
 
     var delayMinutes: Int? {
         guard isLive, let scheduled else { return nil }

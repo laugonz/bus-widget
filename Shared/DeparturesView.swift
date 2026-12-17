@@ -57,7 +57,12 @@ struct StatusText: View {
     private var label: String {
         guard departure.isLive else { return "Programado" }
         if departure.atHead { return "Aún en cabecera · según horario" }
-        if departure.isDoubtful { return "Sin confirmar · no cuadra con el horario" }
+        if departure.isDoubtful {
+            if let delay = departure.delayMinutes, delay > 0, let scheduled = departure.scheduled {
+                return "Sin confirmar · \(delay) min tarde (\(scheduled.formatted(date: .omitted, time: .shortened)))"
+            }
+            return "Sin confirmar · no cuadra con el horario"
+        }
         guard let delay = departure.delayMinutes else { return "Tiempo real" }
         switch delay {
         case 0: return "A su hora"
